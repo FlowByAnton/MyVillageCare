@@ -55,7 +55,7 @@ footer .brand{justify-content:center;font-size:1.1rem;margin-bottom:6px}
 <header><a class="brand" href="#home" style="text-decoration:none"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 20 6l15 13"/><path d="M9 16v18h22V16"/><path d="M20 30c-5-3-5-8 0-10 5 2 5 7 0 10Z" stroke="#b88a3b"/></svg>MyVillageCare</a><span id="nav"></span></header>
 <main id="app"></main>
 <footer><div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 20 6l15 13"/><path d="M9 16v18h22V16"/><path d="M20 30c-5-3-5-8 0-10 5 2 5 7 0 10Z" stroke="#b88a3b"/></svg>MyVillageCare</div><a href="#home">File a complaint</a><a href="#admin">Admin sign in</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>
 const SKYLINE=`<svg viewBox="0 0 420 90" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M0 84h420"/><path d="M20 84V56l22-16 22 16v28M100 84V50l28-22 28 22v34M128 84V66h14v18"/><path d="M200 84V60l20-14 20 14v24M290 84V54l26-20 26 20v34M316 84V68h14v16"/><circle cx="378" cy="62" r="14"/><path d="M378 76v8M84 84v-8M180 84v-10M266 84v-12" /><circle cx="84" cy="70" r="7" stroke="#b88a3b"/><circle cx="180" cy="66" r="8" stroke="#b88a3b"/><circle cx="266" cy="64" r="8" stroke="#b88a3b"/></svg>`;
 // ===== CONFIG: paste your values from Supabase > Project Settings > API =====
@@ -126,9 +126,15 @@ function login(){
   $("#l").onsubmit=async e=>{
     e.preventDefault();const btn=e.submitter;btn.disabled=true;
     const {error}=await sb.auth.signInWithPassword({email:$("#e").value.trim(),password:$("#w").value});
-    if(!error&&await isAdmin())return route();
-    if(!error)await sb.auth.signOut();
-    btn.disabled=false;$("#w").value="";$("#err").textContent="Wrong email or password, or this account is not an admin.";
+    let msg;
+    if(error)msg=error.message;
+    else{
+      const {data,error:e2}=await sb.rpc("is_admin");
+      if(data===true)return route();
+      await sb.auth.signOut();
+      msg=e2?"Admin check failed: "+e2.message:"Signed in, but this account is not on the admin list.";
+    }
+    btn.disabled=false;$("#w").value="";$("#err").textContent=msg;
   };
 }
 async function load(cols){
